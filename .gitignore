@@ -1,0 +1,32 @@
+# === 密钥 & 环境配置（绝不进库） ===
+.env
+config.json
+*.env
+*.local
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# === 生成物 / 大数据（运行时产生） ===
+data/
+uploads/
+*.pkl
+*.log
+.proxy.pid
+host_proxy.log
+
+# === 编辑器 / OS ===
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# === 项目内部（不对外） ===
+.workbuddy/
