@@ -1,0 +1,15 @@
+# 基于 RAG 的计算机学科专业问答助手 —— 依赖清单
+# 均为轻量依赖，安装体积小、易部署，适合毕业设计演示与答辩。
+streamlit>=1.30      # 前端交互界面
+numpy>=1.24          # 向量运算（TF-IDF / 余弦检索）
+pypdf>=4.0           # PDF 文本提取
+python-docx>=1.1     # Word 文档文本提取
+requests>=2.28       # 调用 OpenAI 兼容的大模型 / Embedding 接口
+
+# —— 可选：服务化（REST 接口）。不装也能正常跑 Streamlit 与命令行 ——
+fastapi>=0.110       # REST 服务层（serve.py）
+uvicorn>=0.27        # ASGI 服务器
+python-multipart>=0.0.9  # 文件上传接口所需
+
+# —— 可选：评测与测试的附加依赖 ——
+# httpx>=0.27         # FastAPI TestClient（tests/test_api.py）需要

@@ -1,0 +1,24 @@
+# 不进镜像的内容（减小体积、避免把本地索引与密钥打进去）
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+.pytest_cache/
+.streamlit/
+
+# 运行期数据：索引与上传文件应通过 volume 挂载，不要打进镜像
+data/
+**/data/
+config.json          # 含 API Key，运行时以挂载或环境变量注入
+*.log
+
+# 本地产物
+frontend_*.png
+docs/*.docx
+tests/
+tools/
+eval/
+.workbuddy/

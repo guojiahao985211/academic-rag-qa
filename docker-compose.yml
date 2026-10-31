@@ -1,0 +1,76 @@
+# 一键起两个服务：REST 接口（8000）+ 交互界面（8501）
+# 用法：
+#   docker compose up -d            # 后台启动
+#   docker compose logs -f api      # 看日志
+#   docker compose down             # 停止
+services:
+  api:
+    build: .
+    image: rag-cs-assistant:1.4
+    container_name: rag-api
+    command: ["uvicorn", "serve:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    environment:
+      RAG_API_PORT: "8000"
+      # RAG_API_TOKEN: "change-me"        # 设置后所有接口要求 Bearer Token
+      # OPENAI_API_KEY: ""                # 也可在挂载的 config.json 中配置
+      # —— 借道宿主出网（可选但强烈推荐）——
+      # 容器内直连 DeepSeek 偶发大响应挂起/超时（容器 NAT 出网不稳，宿主经 WARP 则稳）。
+      # 先在宿主机启动 host_proxy.py（见仓库根 host_proxy.py，监听 8899），再起本栈，
+      # 容器即可经 host.docker.internal 借道宿主 WARP 出口访问大模型。
+      # 若代理未启动，容器会快速连不上代理并降级（不会无限挂起）。
+      HTTP_PROXY: "http://host.docker.internal:8899"
+      HTTPS_PROXY: "http://host.docker.internal:8899"
+      NO_PROXY: "localhost,127.0.0.1"
+    # 直接把 F 盘项目里的 data/ 映射进容器（宿主机与容器共用一份索引与上传文件）
+    volumes:
+      - ./data:/app/data
+      # 挂载配置文件（含 DeepSeek Key；.dockerignore 已将其排除出镜像，只经挂载进入）
+      - ./config.json:/app/config.json:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  web:
+    build: .
+    image: rag-cs-assistant:1.4
+    container_name: rag-web
+    command: ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      # 界面容器同样挂载配置（含 DeepSeek Key），与 api 共用同一份 config.json
+      - ./config.json:/app/config.json:ro
+    environment:
+      # 界面容器同样借道宿主代理访问大模型（详见 api 服务的代理说明）
+      HTTP_PROXY: "http://host.docker.internal:8899"
+      HTTPS_PROXY: "http://host.docker.internal:8899"
+      NO_PROXY: "localhost,127.0.0.1"
+    # 镜像内 HEALTHCHECK 默认探测 8000（api 端口）；web 跑 streamlit，改为探测 8501
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health',timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+# 说明：这里用 **绑定挂载（bind mount）** 而不是命名卷，目的是让容器直接读写
+# F 盘项目目录下的 data/（索引 kb_index.pkl 与上传文件），宿主机能看到、能备份。
+# 前置条件：Docker Desktop → Settings → Resources → File sharing 里勾选 F 盘
+# （否则会报 "filesharing has been cancelled" 或挂载为空目录）。
+# 若不想开启 F 盘共享，把上面两处 `./data:/app/data` 换回命名卷：
+#   volumes:
+#     - rag_data:/app/data
+# 并在文件末尾加：
+# volumes:
+#   rag_data:
